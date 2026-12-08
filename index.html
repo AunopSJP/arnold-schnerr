@@ -492,10 +492,11 @@
         line-height: 1.35;
       }
       .cstat button {
-        margin-top: 2px;
-        padding: 2px 8px;
+        width: 100%;
+        margin-top: 4px;
+        padding: 4px 8px;
         border-radius: 8px;
-        font-size: 10px;
+        font-size: 11px;
         line-height: 1.4;
         color: var(--sky);
         border-color: rgba(56, 189, 248, 0.45);
@@ -3618,14 +3619,20 @@ ${S.known.includes("ds") ? '<button data-a="cast" data-id="ds" class="b-em" styl
           ["Initiative", sign(initBonus()), "var(--amb)", "init"],
           ["ความเร็ว", speed() + " ft", "var(--sky)"],
           ["Prof. Bonus", sign(PB()), "var(--pur)"],
-          ["Passive Perception", 10 + skillBonus("Perception"), "var(--sky)"],
+          [
+            "Passive Perception",
+            10 + skillBonus("Perception"),
+            "var(--sky)",
+            "skill",
+            "Perception",
+          ],
           ["Max HP", mh, "var(--red)"],
           ["Spell Save DC", spellDC(), "var(--pur)"],
-          ["Spell Attack", sign(spellAtk()), "var(--amb)"],
+          ["Spell Attack", sign(spellAtk()), "var(--amb)", "spAtk"],
         ]
           .map(
-            ([n, v, c, a]) =>
-              `<div class="pn cstat"><b class="mono" style="color:${c}">${v}</b><div class="lbl">${n}</div>${a ? `<button class="s11" data-a="${a}" aria-label="ทอย ${n}">ทอย</button>` : ""}</div>`,
+            ([n, v, c, a, k]) =>
+              `<div class="pn cstat"><b class="mono" style="color:${c}">${v}</b><div class="lbl">${n}</div>${a ? `<button class="s11" data-a="${a}"${k ? ` data-k="${k}"` : ""} aria-label="ทอย ${n}">ทอย</button>` : ""}</div>`,
           )
           .join("");
         const pct = mh ? (S.hp / mh) * 100 : 0;
