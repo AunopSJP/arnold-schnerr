@@ -468,6 +468,44 @@
         font-size: 19px;
         font-weight: 800;
       }
+      .cstats {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 8px;
+      }
+      .cstat {
+        padding: 10px 6px 8px;
+        text-align: center;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: flex-start;
+        gap: 2px;
+      }
+      .cstat b {
+        display: block;
+        font-size: 22px;
+        font-weight: 800;
+        line-height: 1.15;
+      }
+      .cstat .lbl {
+        line-height: 1.35;
+      }
+      .cstat button {
+        margin-top: 2px;
+        padding: 2px 8px;
+        border-radius: 8px;
+        font-size: 10px;
+        line-height: 1.4;
+        color: var(--sky);
+        border-color: rgba(56, 189, 248, 0.45);
+        background: rgba(56, 189, 248, 0.1);
+      }
+      @media (max-width: 560px) {
+        .cstats {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+      }
       .bar {
         height: 12px;
         background: #0b1220;
@@ -1305,6 +1343,14 @@
               </div>
             </div>
           </div>
+        </div>
+
+        <div class="card" id="cstatCard">
+          <div class="ttl">
+            <span class="l">Combat Stats (ค่าต่อสู้)</span>
+            <span class="s11">คำนวณอัตโนมัติ</span>
+          </div>
+          <div class="cstats" id="combatStats"></div>
         </div>
 
         <div
@@ -2360,7 +2406,9 @@
           <b id="rTitle" style="font-size: 15px">พักสั้น (1 ชั่วโมง)</b
           ><button id="rClose">ยกเลิก</button>
         </div>
-        <div class="pn row sp"><span>HP</span><b class="mono" id="rHP"></b></div>
+        <div class="pn row sp">
+          <span>HP</span><b class="mono" id="rHP"></b>
+        </div>
         <div class="pn row sp">
           <span>Hit Dice เหลือ</span><b class="mono" id="rLeft"></b>
         </div>
@@ -2841,10 +2889,7 @@ ${disg ? '<path d="M0 0h200v240H0z" fill="#6b21a8" opacity=".12"/>' : ""}</svg>`
       const saveBonus = (a) => mod(a) + (a === "DEX" || a === "CHA" ? PB() : 0);
       const initBonus = () => mod("DEX") + (jat() ? Math.floor(PB() / 2) : 0);
       const maxHP = () => {
-        const b =
-          S.hpOver != null && S.hpOver !== ""
-            ? +S.hpOver
-            : hpBase();
+        const b = S.hpOver != null && S.hpOver !== "" ? +S.hpOver : hpBase();
         return S.exh >= 4 ? Math.floor(b / 2) : b;
       };
       function hpBase() {
@@ -3566,6 +3611,21 @@ ${S.known.includes("ds") ? '<button data-a="cast" data-id="ds" class="b-em" styl
           .map(
             (x) =>
               `<div class="pn mini"><div class="lbl">${x[0]}</div><b class="mono" style="color:${x[2]}">${x[1]}</b></div>`,
+          )
+          .join("");
+        $("combatStats").innerHTML = [
+          ["เกราะ AC", AC(), "var(--em)"],
+          ["Initiative", sign(initBonus()), "var(--amb)", "init"],
+          ["ความเร็ว", speed() + " ft", "var(--sky)"],
+          ["Prof. Bonus", sign(PB()), "var(--pur)"],
+          ["Passive Perception", 10 + skillBonus("Perception"), "var(--sky)"],
+          ["Max HP", mh, "var(--red)"],
+          ["Spell Save DC", spellDC(), "var(--pur)"],
+          ["Spell Attack", sign(spellAtk()), "var(--amb)"],
+        ]
+          .map(
+            ([n, v, c, a]) =>
+              `<div class="pn cstat"><b class="mono" style="color:${c}">${v}</b><div class="lbl">${n}</div>${a ? `<button class="s11" data-a="${a}" aria-label="ทอย ${n}">ทอย</button>` : ""}</div>`,
           )
           .join("");
         const pct = mh ? (S.hp / mh) * 100 : 0;
@@ -4596,9 +4656,13 @@ ${S.known.includes("ds") ? '<button data-a="cast" data-id="ds" class="b-em" styl
             `<select data-lu="asi" data-i="${i}" style="width:auto;padding:5px">${AB.map((a) => `<option ${LU.asi[i] === a ? "selected" : ""}>${a}</option>`).join("")}<option value="-" ${LU.asi[i] === "-" ? "selected" : ""}>ไม่เพิ่ม (เอา Feat)</option></select>`;
           const add = asiAdd();
           P.push(
-            `<div class="pn"><b style="font-size:13px">เพิ่มค่าสถานะ (ASI): +1 สองครั้ง จะลงค่าเดียวกันก็ได้</b><div class="row" style="gap:6px;margin-top:6px;align-items:center">+1 ${sel(0)} +1 ${sel(1)}</div><div class="s11" style="margin-top:4px">${Object.entries(add)
+            `<div class="pn"><b style="font-size:13px">เพิ่มค่าสถานะ (ASI): +1 สองครั้ง จะลงค่าเดียวกันก็ได้</b><div class="row" style="gap:6px;margin-top:6px;align-items:center">+1 ${sel(0)} +1 ${sel(1)}</div><div class="s11" style="margin-top:4px">${Object.entries(
+              add,
+            )
               .map(([a, k]) => `${a} ${S.abil[a]} → ${S.abil[a] + k}`)
-              .join(" · ")}${LU.asi.includes("-") ? '<div>เอา Feat แทน: จดชื่อ Feat ในโน้ต (DM อนุญาตให้ใช้ Feat แล้ว)</div>' : ""}${asiOver() ? ' <b style="color:var(--red)">เกิน 20 ไม่ได้</b>' : ""}</div></div>`,
+              .join(
+                " · ",
+              )}${LU.asi.includes("-") ? "<div>เอา Feat แทน: จดชื่อ Feat ในโน้ต (DM อนุญาตให้ใช้ Feat แล้ว)</div>" : ""}${asiOver() ? ' <b style="color:var(--red)">เกิน 20 ไม่ได้</b>' : ""}</div></div>`,
           );
         }
         const kd = KNOWN[n - 1] - KNOWN[n - 2],
@@ -4851,190 +4915,192 @@ ${S.known.includes("ds") ? '<button data-a="cast" data-id="ds" class="b-em" styl
       render();
     </script>
     <!-- COOL PACK v1 (injected by build_cool.py) -->
-<style id="cool-css">
-  body.parch {
-    --bg: #f3ead2;
-    --card: #fbf5e4;
-    --panel: #efe4c6;
-    --bd: #d3bf8b;
-    --tx: #3b2a17;
-    --mut: #7a6440;
-    --mut2: #8c7648;
-    color-scheme: light;
-  }
-  body.parch header {
-    background: rgba(243, 234, 210, 0.95);
-  }
-  body.parch h1,
-  body.parch .ttl {
-    color: #2f5d3a;
-  }
-  body.lowhp .bar i {
-    background: var(--red);
-  }
-  @media (max-width: 520px) {
-    #fab {
-      right: 8px;
-      bottom: 12px;
-      width: 52px;
-      height: 52px;
-    }
-  }
-  @media print {
-    header .row,
-    nav {
-      display: none !important;
-    }
-    body {
-      background: #fff !important;
-      color: #000 !important;
-    }
-    .tab {
-      display: block !important;
-    }
-    .card {
-      break-inside: avoid;
-      box-shadow: none !important;
-      background: #fff !important;
-      color: #000 !important;
-    }
-  }
-</style>
-<script>
-  (() => {
-    "use strict";
-    const $ = (id) => document.getElementById(id),
-      LS = "arnold-cool-v1";
-    const pref = (() => {
-      try {
-        return JSON.parse(localStorage.getItem(LS)) || {};
-      } catch {
-        return {};
+    <style id="cool-css">
+      body.parch {
+        --bg: #f3ead2;
+        --card: #fbf5e4;
+        --panel: #efe4c6;
+        --bd: #d3bf8b;
+        --tx: #3b2a17;
+        --mut: #7a6440;
+        --mut2: #8c7648;
+        color-scheme: light;
       }
-    })();
-    const sp = () => {
-      try {
-        localStorage.setItem(LS, JSON.stringify(pref));
-      } catch {}
-    };
-    /* theme */
-    const applyTheme = () => {
-      document.body.classList.toggle("parch", !!pref.parch);
-      $("cbTheme").textContent = pref.parch ? "ธีม: กระดาษ" : "ธีม: มืด";
-    };
-    applyTheme();
-    const toggleTheme = () => {
-      pref.parch = !pref.parch;
-      sp();
-      applyTheme();
-    };
-    /* sound */
-    let ac;
-    const beep = (f, d = 0.12, t = "sine", v = 0.05, when = 0) => {
-      if (pref.mute) return;
-      try {
-        ac = ac || new (window.AudioContext || window.webkitAudioContext)();
-        const o = ac.createOscillator(),
-          g = ac.createGain();
-        o.type = t;
-        o.frequency.value = f;
-        const s = ac.currentTime + when;
-        g.gain.setValueAtTime(v, s);
-        g.gain.exponentialRampToValueAtTime(0.0001, s + d);
-        o.connect(g).connect(ac.destination);
-        o.start(s);
-        o.stop(s + d);
-      } catch {}
-    };
-    const sfx = {
-      crit: () =>
-        [523, 659, 784, 1046].forEach((f, i) =>
-          beep(f, 0.2, "triangle", 0.06, i * 0.08),
-        ),
-      fail: () =>
-        [220, 175, 131].forEach((f, i) =>
-          beep(f, 0.25, "sawtooth", 0.04, i * 0.12),
-        ),
-      roll: () => beep(300 + Math.random() * 300, 0.05, "square", 0.02),
-    };
-    const syncSnd = () =>
-      ($("cbSnd").textContent = pref.mute ? "เสียง: ปิด" : "เสียง: เปิด");
-    syncSnd();
-    const toggleSnd = () => {
-      pref.mute = !pref.mute;
-      sp();
-      syncSnd();
-      if (!pref.mute) beep(660);
-    };
-    /* react to rolls */
-    const rr = $("rr");
-    let last = "";
-    if (rr)
-      new MutationObserver(() => {
-        const k = rr.className;
-        if (k === last) return;
-        last = k;
-        if (/crit/.test(k)) sfx.crit();
-        else if (/fail/.test(k)) sfx.fail();
-        else if (/\bon\b/.test(k)) sfx.roll();
-      }).observe(rr, { attributes: true, attributeFilter: ["class"] });
-    /* low HP: bar turns red */
-    const hb = $("hpBar");
-    if (hb)
-      new MutationObserver(() => {
-        const w = parseFloat(hb.style.width);
-        document.body.classList.toggle("lowhp", w > 0 && w <= 25);
-      }).observe(hb, { attributes: true, attributeFilter: ["style"] });
-    $("cbTheme").onclick = toggleTheme;
-    $("cbSnd").onclick = toggleSnd;
-    /* tab keys */
-    const tabs = [...document.querySelectorAll(".tabbtn")];
-    const typing = (e) =>
-      /INPUT|TEXTAREA|SELECT/.test((e.target || {}).tagName || "");
-    addEventListener("keydown", (e) => {
-      if (e.ctrlKey || e.metaKey || e.altKey) return;
-      if (e.key === "Escape") {
-        document
-          .querySelectorAll(".ov.on")
-          .forEach((o) => o.classList.remove("on"));
-        hideRes();
-        return;
+      body.parch header {
+        background: rgba(243, 234, 210, 0.95);
       }
-      if (typing(e)) return;
-      const k = e.key.toLowerCase();
-      if (k >= "1" && k <= "4" && tabs[k - 1]) tabs[k - 1].click();
-      else if (k === "d") {
-        e.preventDefault();
-        $("fab").click();
-      } else if (k === "t") toggleTheme();
-      else if (k === "m") toggleSnd();
-    });
-    /* swipe between tabs */
-    let sx = null;
-    addEventListener(
-      "touchstart",
-      (e) => {
-        sx = e.touches[0].clientX;
-      },
-      { passive: true },
-    );
-    addEventListener(
-      "touchend",
-      (e) => {
-        if (sx == null || typing(e)) return;
-        const dx = e.changedTouches[0].clientX - sx;
-        sx = null;
-        if (Math.abs(dx) < 90) return;
-        if (e.target.closest && e.target.closest("#rr,.ov,.pn,table,textarea"))
-          return;
-        const i = tabs.findIndex((t) => t.classList.contains("on")),
-          n = i + (dx < 0 ? 1 : -1);
-        if (tabs[n]) tabs[n].click();
-      },
-      { passive: true },
-    );
-  })();
-</script>
-
-</body>
+      body.parch h1,
+      body.parch .ttl {
+        color: #2f5d3a;
+      }
+      body.lowhp .bar i {
+        background: var(--red);
+      }
+      @media (max-width: 520px) {
+        #fab {
+          right: 8px;
+          bottom: 12px;
+          width: 52px;
+          height: 52px;
+        }
+      }
+      @media print {
+        header .row,
+        nav {
+          display: none !important;
+        }
+        body {
+          background: #fff !important;
+          color: #000 !important;
+        }
+        .tab {
+          display: block !important;
+        }
+        .card {
+          break-inside: avoid;
+          box-shadow: none !important;
+          background: #fff !important;
+          color: #000 !important;
+        }
+      }
+    </style>
+    <script>
+      (() => {
+        "use strict";
+        const $ = (id) => document.getElementById(id),
+          LS = "arnold-cool-v1";
+        const pref = (() => {
+          try {
+            return JSON.parse(localStorage.getItem(LS)) || {};
+          } catch {
+            return {};
+          }
+        })();
+        const sp = () => {
+          try {
+            localStorage.setItem(LS, JSON.stringify(pref));
+          } catch {}
+        };
+        /* theme */
+        const applyTheme = () => {
+          document.body.classList.toggle("parch", !!pref.parch);
+          $("cbTheme").textContent = pref.parch ? "ธีม: กระดาษ" : "ธีม: มืด";
+        };
+        applyTheme();
+        const toggleTheme = () => {
+          pref.parch = !pref.parch;
+          sp();
+          applyTheme();
+        };
+        /* sound */
+        let ac;
+        const beep = (f, d = 0.12, t = "sine", v = 0.05, when = 0) => {
+          if (pref.mute) return;
+          try {
+            ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+            const o = ac.createOscillator(),
+              g = ac.createGain();
+            o.type = t;
+            o.frequency.value = f;
+            const s = ac.currentTime + when;
+            g.gain.setValueAtTime(v, s);
+            g.gain.exponentialRampToValueAtTime(0.0001, s + d);
+            o.connect(g).connect(ac.destination);
+            o.start(s);
+            o.stop(s + d);
+          } catch {}
+        };
+        const sfx = {
+          crit: () =>
+            [523, 659, 784, 1046].forEach((f, i) =>
+              beep(f, 0.2, "triangle", 0.06, i * 0.08),
+            ),
+          fail: () =>
+            [220, 175, 131].forEach((f, i) =>
+              beep(f, 0.25, "sawtooth", 0.04, i * 0.12),
+            ),
+          roll: () => beep(300 + Math.random() * 300, 0.05, "square", 0.02),
+        };
+        const syncSnd = () =>
+          ($("cbSnd").textContent = pref.mute ? "เสียง: ปิด" : "เสียง: เปิด");
+        syncSnd();
+        const toggleSnd = () => {
+          pref.mute = !pref.mute;
+          sp();
+          syncSnd();
+          if (!pref.mute) beep(660);
+        };
+        /* react to rolls */
+        const rr = $("rr");
+        let last = "";
+        if (rr)
+          new MutationObserver(() => {
+            const k = rr.className;
+            if (k === last) return;
+            last = k;
+            if (/crit/.test(k)) sfx.crit();
+            else if (/fail/.test(k)) sfx.fail();
+            else if (/\bon\b/.test(k)) sfx.roll();
+          }).observe(rr, { attributes: true, attributeFilter: ["class"] });
+        /* low HP: bar turns red */
+        const hb = $("hpBar");
+        if (hb)
+          new MutationObserver(() => {
+            const w = parseFloat(hb.style.width);
+            document.body.classList.toggle("lowhp", w > 0 && w <= 25);
+          }).observe(hb, { attributes: true, attributeFilter: ["style"] });
+        $("cbTheme").onclick = toggleTheme;
+        $("cbSnd").onclick = toggleSnd;
+        /* tab keys */
+        const tabs = [...document.querySelectorAll(".tabbtn")];
+        const typing = (e) =>
+          /INPUT|TEXTAREA|SELECT/.test((e.target || {}).tagName || "");
+        addEventListener("keydown", (e) => {
+          if (e.ctrlKey || e.metaKey || e.altKey) return;
+          if (e.key === "Escape") {
+            document
+              .querySelectorAll(".ov.on")
+              .forEach((o) => o.classList.remove("on"));
+            hideRes();
+            return;
+          }
+          if (typing(e)) return;
+          const k = e.key.toLowerCase();
+          if (k >= "1" && k <= "4" && tabs[k - 1]) tabs[k - 1].click();
+          else if (k === "d") {
+            e.preventDefault();
+            $("fab").click();
+          } else if (k === "t") toggleTheme();
+          else if (k === "m") toggleSnd();
+        });
+        /* swipe between tabs */
+        let sx = null;
+        addEventListener(
+          "touchstart",
+          (e) => {
+            sx = e.touches[0].clientX;
+          },
+          { passive: true },
+        );
+        addEventListener(
+          "touchend",
+          (e) => {
+            if (sx == null || typing(e)) return;
+            const dx = e.changedTouches[0].clientX - sx;
+            sx = null;
+            if (Math.abs(dx) < 90) return;
+            if (
+              e.target.closest &&
+              e.target.closest("#rr,.ov,.pn,table,textarea")
+            )
+              return;
+            const i = tabs.findIndex((t) => t.classList.contains("on")),
+              n = i + (dx < 0 ? 1 : -1);
+            if (tabs[n]) tabs[n].click();
+          },
+          { passive: true },
+        );
+      })();
+    </script>
+  </body>
 </html>
